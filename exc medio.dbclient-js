@@ -1,78 +1,92 @@
-// Active: 1796161038510@@Cacto@null@sample_mflix
-
 // exc1
 db('sample_mflix').collection('movies').find({"cast.3": {$exists: true}})
 
 // exc2
-db('sample_mflix').collection('movies').find().project({title: 1 ,cast: {$slice:3}, _id:0})
+db('sample_mflix').collection('movies').find().project({title: 1, cast: {$slice: 3}, _id: 0})
 
 // exc3
-db('sample_mflix').collection('movies').find({cast:"Tom Hanks"})
+db('sample_mflix').collection('movies').find({cast: "Tom Hanks"})
 
 // exc4
 db('sample_mflix').collection('movies').find({"countries.1": {$exists: true}})
 
 // exc5
-db('sample_mflix').collection('movies').find({"awards.wins" : {$gt:200}})
+db('sample_mflix').collection('movies').find({"awards.wins": {$gt: 200}})
 
 // exc6
 db('sample_mflix').collection('movies').aggregate([
-  {$project: {title:1, totalGeneros:{$size:{$ifNull:["$genres",[]]
-
-        }
-      }, _id:0
-    }
-  }
+  {$project: {
+    title: 1,
+    totalGeneros: {$size: {$ifNull: ["$genres", []]}},
+    _id: 0
+  }}
 ])
 
 // exc7
-db('sample_mflix').collection('movies').find({"imdb.votes" : {$gt:10000}})
+db('sample_mflix').collection('movies').find({"imdb.votes": {$gt: 10000}})
 
 // exc8
-db('sample_mflix').collection('movies').find({"tomatoes.viewer.rating" : {$gt:4}})
+db('sample_mflix').collection('movies').find({"tomatoes.viewer.rating": {$gt: 4}})
 
 // exc9
-
 db('sample_mflix').collection('movies').aggregate([
-    {
-      $project: {
-        title: 1,
-        genres: 1,
-        imdb: 1,
-        _id:0,
-      },
-    },
-  ]);
+  {$project: {
+    title: 1,
+    genres: 1,
+    imdb: 1,
+    _id: 0
+  }}
+])
 
 // exc10
 db('sample_mflix').collection('movies').find({"writers.2": {$exists: true}})
 
 // exc11
-db('sample_mflix').collection('comments').find({email:"john_bishop@fakegmail.com"})
+db('sample_mflix').collection('comments').find({email: "john_bishop@fakegmail.com"})
 
 // exc12
-db('sample_mflix').collection('movies').find().sort({"imdb.rating":-1,year:-1})
+db('sample_mflix').collection('movies').find().sort({"imdb.rating": -1, year: -1})
 
 // exc13
-
+db('sample_mflix').collection('movies').find({
+  runtime: {$gte: 90, $lte: 120}
+})
 
 // exc14
-
+db('sample_mflix').collection('movies').find({
+  "awards.wins": {$gte: 1}
+})
 
 // exc15
-
+db('sample_mflix').collection('movies').find({
+  title: /^The/
+})
 
 // exc16
-
+db('sample_mflix').collection('movies').find({
+  genres: {$ne: "Horror"}
+})
 
 // exc17
-
+db('sample_mflix').collection('movies').find({
+  "directors.2": {$exists: true}
+})
 
 // exc18
-
+db('sample_mflix').collection('movies').find({
+  languages: "Spanish"
+})
 
 // exc19
-
+db('sample_mflix').collection('movies').aggregate([
+  {$unwind: "$genres"},
+  {$group: {
+    _id: "$genres",
+    totalFilmes: {$sum: 1}
+  }}
+])
 
 // exc20
-
+db('sample_mflix').collection('movies').find()
+.sort({"imdb.rating": -1})
+.limit(5)

@@ -1,35 +1,217 @@
+// exc1
+db('sample_mflix').collection('movies').find()
+.sort({"imdb.rating": -1})
+.limit(10)
 
-23. Filmes entre 90 e 120 minutos
-14. Filmes com pelo menos 1 prêmio
-15. Títulos que começam com "The"
-16. Filmes que NÃO são "Horror"
-17. Filmes com mais de 2 diretores
-18. Filmes com idioma "Spanish"
-19. Contar filmes por gênero ($group)
-20. Top 5 filmes mais bem avaliados
+// exc2
+db('sample_mflix').collection('movies').aggregate([
+  {$unwind: "$genres"},
+  {$group: {
+    _id: "$genres",
+    mediaRating: {$avg: "$imdb.rating"}
+  }}
+])
 
-# 🔴 DIFÍCEIS
-1. Top 10 filmes por imdb.rating
-2. Média de rating por gênero
-3. Quantidade de filmes por ano
-4. Ano com mais lançamentos
-5. Top 5 diretores com mais filmes
-6. Média de duração por país
-7. Contar comentários por filme ($lookup)
-8. Top 10 filmes com mais comentários
-9. Usuários que mais comentaram
-10. Média de rating por diretor
-11. Filmes acima da média global
-12. Frequência de gêneros ($unwind)
-13. Filmes com mais atores
-14. Top 5 atores com mais filmes
-15. Distribuição por década
-16. Filmes com mais prêmios
-17. Relação votos vs rating
-18. Diferença entre imdb e tomatoes
-19. Ranking com score combinado
-20. Países com melhor média de rating
+// exc3
+db('sample_mflix').collection('movies').aggregate([
+  {$group: {
+    _id: "$year",
+    totalFilmes: {$sum: 1}
+  }}
+])
 
+// exc4
+db('sample_mflix').collection('movies').aggregate([
+  {$group: {
+    _id: "$year",
+    totalFilmes: {$sum: 1}
+  }},
+  {$sort: {totalFilmes: -1}},
+  {$limit: 1}
+])
 
-Links dos Githubs:
-t
+// exc5
+db('sample_mflix').collection('movies').aggregate([
+  {$unwind: "$directors"},
+  {$group: {
+    _id: "$directors",
+    totalFilmes: {$sum: 1}
+  }},
+  {$sort: {totalFilmes: -1}},
+  {$limit: 5}
+])
+
+// exc6
+db('sample_mflix').collection('movies').aggregate([
+  {$unwind: "$countries"},
+  {$group: {
+    _id: "$countries",
+    mediaDuracao: {$avg: "$runtime"}
+  }}
+])
+
+// exc7
+db('sample_mflix').collection('movies').aggregate([
+  {$lookup: {
+    from: "comments",
+    localField: "_id",
+    foreignField: "movie_id",
+    as: "comentarios"
+  }},
+  {$project: {
+    title: 1,
+    totalComentarios: {$size: "$comentarios"}
+  }}
+])
+
+// exc8
+db('sample_mflix').collection('movies').aggregate([
+  {$lookup: {
+    from: "comments",
+    localField: "_id",
+    foreignField: "movie_id",
+    as: "comentarios"
+  }},
+  {$project: {
+    title: 1,
+    totalComentarios: {$size: "$comentarios"}
+  }},
+  {$sort: {totalComentarios: -1}},
+  {$limit: 10}
+])
+
+// exc9
+db('sample_mflix').collection('comments').aggregate([
+  {$group: {
+    _id: "$email",
+    totalComentarios: {$sum: 1}
+  }},
+  {$sort: {totalComentarios: -1}},
+  {$limit: 10}
+])
+
+// exc10
+db('sample_mflix').collection('movies').aggregate([
+  {$unwind: "$directors"},
+  {$group: {
+    _id: "$directors",
+    mediaRating: {$avg: "$imdb.rating"}
+  }},
+  {$sort: {mediaRating: -1}}
+])
+
+// exc11
+db('sample_mflix').collection('movies').aggregate([
+  {$group: {
+    _id: null,
+    mediaGlobal: {$avg: "$imdb.rating"}
+  }},
+  {$lookup: {
+    from: "movies",
+    pipeline: [
+      {$match: {"imdb.rating": {$ne: null}}}
+    ],
+    as: "filmes"
+  }},
+  {$unwind: "$filmes"},
+  {$match: {
+    $expr: {$gt: ["$filmes.imdb.rating", "$mediaGlobal"]}
+  }},
+  {$project: {
+    _id: 0,
+    title: "$filmes.title",
+    rating: "$filmes.imdb.rating"
+  }}
+])
+
+// exc12
+db('sample_mflix').collection('movies').aggregate([
+  {$unwind: "$genres"},
+  {$group: {
+    _id: "$genres",
+    frequencia: {$sum: 1}
+  }},
+  {$sort: {frequencia: -1}}
+])
+
+// exc13
+db('sample_mflix').collection('movies').aggregate([
+  {$project: {
+    title: 1,
+    totalAtores: {$size: {$ifNull: ["$cast", []]}}
+  }},
+  {$sort: {totalAtores: -1}},
+  {$limit: 10}
+])
+
+// exc14
+db('sample_mflix').collection('movies').aggregate([
+  {$unwind: "$cast"},
+  {$group: {
+    _id: "$cast",
+    totalFilmes: {$sum: 1}
+  }},
+  {$sort: {totalFilmes: -1}},
+  {$limit: 5}
+])
+
+// exc15
+db('sample_mflix').collection('movies').aggregate([
+  {$group: {
+    _id: {$multiply: [
+      {$floor: {$divide: ["$year", 10]}},
+      10
+    ]},
+    totalFilmes: {$sum: 1}
+  }},
+  {$sort: {_id: 1}}
+])
+
+// exc16
+db('sample_mflix').collection('movies').find()
+.sort({"awards.wins": -1})
+.limit(10)
+
+// exc17
+db('sample_mflix').collection('movies').find()
+.project({
+  title: 1,
+  "imdb.votes": 1,
+  "imdb.rating": 1,
+  _id: 0
+})
+
+// exc18
+db('sample_mflix').collection('movies').aggregate([
+  {$project: {
+    title: 1,
+    diferenca: {$abs: {
+      $subtract: ["$imdb.rating", "$tomatoes.viewer.rating"]
+    }}
+  }},
+  {$sort: {diferenca: -1}}
+])
+
+// exc19
+db('sample_mflix').collection('movies').aggregate([
+  {$project: {
+    title: 1,
+    score: {$avg: [
+      "$imdb.rating",
+      "$tomatoes.viewer.rating"
+    ]}
+  }},
+  {$sort: {score: -1}},
+  {$limit: 10}
+])
+
+// exc20
+db('sample_mflix').collection('movies').aggregate([
+  {$unwind: "$countries"},
+  {$group: {
+    _id: "$countries",
+    mediaRating: {$avg: "$imdb.rating"}
+  }},
+  {$sort: {mediaRating: -1}},
+  {$limit: 10}
+])
